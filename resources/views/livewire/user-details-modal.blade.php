@@ -99,7 +99,7 @@
                     <div>
                         <label for="email"
                             class="block mb-1 sm:mb-2 text-[10px] xs:text-xs lg:text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                            Email <span class="text-rose-500">*</span>
+                            Email
                         </label>
                         <input type="text" id="email" wire:model="email" maxlength="255"
                             class="bg-slate-50/70 dark:bg-slate-950/50 border text-slate-900 dark:text-white text-xs sm:text-sm lg:text-base rounded-xl sm:rounded-2xl block w-full p-2.5 sm:p-3.5 focus:ring-2 transition-all shadow-2xs font-medium

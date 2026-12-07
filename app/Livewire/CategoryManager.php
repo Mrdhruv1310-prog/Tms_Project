@@ -125,7 +125,13 @@ class CategoryManager extends Component
 
             $this->notifyUser('Category added successfully.', 'success');
         } catch (QueryException $e) {
-            $this->notifyUser('A database error occurred or the category already exists.', 'error');
+            // Agar duplicate entry error (1062) hai
+            if ($e->errorInfo[1] == 1062) {
+                $this->notifyUser('The category already exists.', 'error');
+            } else {
+                // Koi doosra database error ho toh exact error message dikhayein
+                $this->notifyUser('DB Error: ' . $e->getMessage(), 'error');
+            }
         }
     }
 
