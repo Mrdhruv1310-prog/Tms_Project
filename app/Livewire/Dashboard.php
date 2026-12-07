@@ -62,26 +62,26 @@ class Dashboard extends Component
         $this->refreshDashboardData();
     }
 
-    public function filterCategoryPendingTasks(string $categoryName): RedirectResponse|Redirector
+    public function filterCategoryPendingTasks(string $categoryName): void
     {
         $queryParams = array_merge($this->getDateQueryParams(), [
             'category' => $categoryName,
             'status' => 'pending',
         ]);
 
-        return $this->redirect('/tasks?' . http_build_query($queryParams), navigate: true);
+        $this->redirect('/tasks?' . http_build_query($queryParams), navigate: true);
     }
 
-    public function navigateToUserPendingTasks(int $userId): RedirectResponse|Redirector
+    public function navigateToUserPendingTasks(int $userId): void
     {
         $queryParams = array_merge($this->getDateQueryParams(), [
             'user_id' => $userId,
         ]);
 
-        return $this->redirect('/tasks/user/pending?' . http_build_query($queryParams), navigate: true);
+        $this->redirect('/tasks/user/pending?' . http_build_query($queryParams), navigate: true);
     }
 
-    public function navigateToGroupTasks(int $groupId): RedirectResponse|Redirector
+    public function navigateToGroupTasks(int $groupId): void
     {
         $group = Group::find($groupId);
         $groupName = $group ? ($group->label ?? $group->name) : '';
@@ -91,7 +91,7 @@ class Dashboard extends Component
             $queryParams['group'] = $groupName;
         }
 
-        return $this->redirect('/tasks?' . http_build_query($queryParams), navigate: true);
+        $this->redirect('/tasks?' . http_build_query($queryParams), navigate: true);
     }
 
     public function clearDateFilters(): void

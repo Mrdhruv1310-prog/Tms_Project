@@ -25,8 +25,8 @@
     @filamentStyles
     <style>
         #nprogress .bar {
-            height: 7px !important;
-            background: #ff0800 !important;
+            height: 4px !important;
+            background: rgb(59 130 246) !important;
         }
 
         #loader {

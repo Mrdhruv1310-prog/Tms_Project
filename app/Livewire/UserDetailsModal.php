@@ -98,11 +98,11 @@ class UserDetailsModal extends Component
                 'regex:/^[a-zA-Z\s]+$/'
             ],
             'email' => [
-                'required',
+                'nullable',
                 'string',
                 'max:255',
                 'regex:/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/',
-                $this->user_id ? 'unique:users,email,' . $this->user_id : 'unique:users,email',
+                // $this->user_id ? 'unique:users,email,' . $this->user_id : 'unique:users,email',
             ],
             'phone_number' => [
                 'required',
