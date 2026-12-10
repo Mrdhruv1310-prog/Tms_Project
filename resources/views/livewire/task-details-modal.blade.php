@@ -10,7 +10,7 @@
         recurrence_end_date: @entangle('recurrence_end_date'),
         selectedDays: @entangle('selectedDays'),
         showReminderModal: false,
-        errorMessage: '',
+        errorMessage: @entangle('reminderError'),
         reminderUnit: @entangle('reminderUnit'),
         reminderTime: @entangle('reminderTime'),
         isReminderEnabled: @entangle('isReminderEnabled'),
@@ -82,6 +82,7 @@
 
             this.$watch('show', value => {
                 if (value) {
+                    this.errorMessage = '';
                     document.body.classList.add('overflow-hidden');
                     this.syncSelectedUserNames();
                     this.$nextTick(() => this.initDatepicker());
@@ -116,7 +117,7 @@
             const fieldId = updatedField.id;
 
             if (fieldId === 'reminder_time') {
-                this.reminderTime = updatedField.value ? Number(updatedField.value) : '';
+                this.reminderTime = updatedField.value ? String(updatedField.value) : '';
             } else if (fieldId === 'reminder_unit') {
                 this.reminderUnit = updatedField.value;
             } else if (fieldId === 'duedatecalendar') {
@@ -134,10 +135,10 @@
             const [day, month, yearWithTime] = parts;
             const [year, time = '00:00'] = yearWithTime.split(' ');
             const [hours = '00', minutes = '00'] = time.split(':');
-            const dueDateObj = new Date(year, month - 1, day, hours, minutes);
+            const dueDateObj = new Date(Number(year), Number(month) - 1, Number(day), Number(hours), Number(minutes));
 
             if (isNaN(dueDateObj.getTime())) {
-                this.errorMessage = 'Invalid due date';
+                this.errorMessage = 'Invalid due date.';
                 return;
             }
 
@@ -147,13 +148,11 @@
                 days: 24 * 60 * 60 * 1000,
             };
 
-            const reminderInMilliseconds = this.reminderTime * unitMultipliers[this.reminderUnit];
+            const reminderInMilliseconds = Number(this.reminderTime) * unitMultipliers[this.reminderUnit];
             const validReminderTime = dueDateObj.getTime() - Date.now();
 
             if (reminderInMilliseconds > validReminderTime) {
-                this.reminderTime = '';
-                this.reminderUnit = '';
-                this.errorMessage = 'Reminder time is NOT valid.';
+                this.errorMessage = 'Reminder time must be before the due date.';
             }
         }
     }" x-cloak x-show="show"
@@ -473,7 +472,7 @@
                         <div>
                             <span
                                 class="inline-flex bg-gray-100 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-2xl p-2.5">
-                                <button @click="showReminderModal = true" type="button"
+                                <button @click="errorMessage = ''; showReminderModal = true" type="button"
                                     class="text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 cursor-pointer"
                                     title="Configure Reminder">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6"
@@ -509,11 +508,11 @@
 
                                 <div class="grid grid-cols-2 gap-3">
                                     <input type="number" id="reminder_time" name="reminder_time"
-                                        wire:model="reminderTime" x-model="reminderTime" min="1"
+                                        x-model="reminderTime" min="1"
                                         class="bg-gray-50 border border-gray-300 text-gray-900 text-xs sm:text-sm rounded-xl block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                         placeholder="Enter time" x-on:input="updateReminderTime($event)">
 
-                                    <select id="reminder_unit" wire:model="reminderUnit" x-model="reminderUnit"
+                                    <select id="reminder_unit" x-model="reminderUnit"
                                         x-on:change="updateReminderTime($event)"
                                         class="bg-gray-50 border border-gray-300 text-gray-900 text-xs sm:text-sm rounded-xl block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                                         <option value="">Select Option</option>
@@ -523,10 +522,12 @@
                                     </select>
                                 </div>
 
-                                <p class="mt-2 text-xs text-rose-600 font-medium" x-text="errorMessage"></p>
+                                <p x-show="errorMessage" class="mt-2 text-xs text-rose-600 font-medium"
+                                    x-text="errorMessage"></p>
 
                                 <div class="flex justify-end pt-4">
-                                    <button type="button" @click="showReminderModal = false"
+                                    <button type="button"
+                                        @click="if (!errorMessage) { showReminderModal = false }"
                                         class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 text-xs sm:text-sm rounded-xl transition-all cursor-pointer">
                                         Save Reminder
                                     </button>

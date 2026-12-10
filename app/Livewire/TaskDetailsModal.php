@@ -48,6 +48,7 @@ class TaskDetailsModal extends Component
     public array $selectedDays = [];
     public string $reminderTime = '';
     public string $reminderUnit = '';
+    public string $reminderError = '';
 
     /** @var array<int, int> */
     public array $selectedUsers = [];
@@ -319,30 +320,28 @@ class TaskDetailsModal extends Component
 
     private function fillReminderFields(Task $task): void
     {
-        /** @var Reminder|null $reminder */
-        $reminder = Reminder::query()
+        /** @var Reminder|null $reminder */$reminder = Reminder::query()
             ->where('task_id', $task->id)
-            ->whereIn('reminder_unit', ['minutes', 'hours', 'days'])
-            ->whereNotNull('reminder_value')
             ->where('reminder_value', '>', 0)
+            ->whereIn('reminder_unit', ['minutes', 'hours', 'days'])
             ->orderByDesc('id')
             ->first();
 
-        if (! $reminder) {
-            $this->isReminderEnabled = false;
-            $this->reminderTime = '';
-            $this->reminderUnit = '';
+        if (! $reminder) {$this->isReminderEnabled = false;
+            $this->reminderTime = '';$this->reminderUnit = '';
             return;
         }
 
         $this->isReminderEnabled = true;
-        $this->reminderTime = (string) (int) $reminder->reminder_value;
-        $this->reminderUnit = (string) $reminder->reminder_unit;
+        $this->reminderTime = (string) ((int)$reminder->reminder_value);
+        $this->reminderUnit = trim((string)$reminder->reminder_unit);
     }
 
     public function edit($taskId): void
     {
-        $id = $taskId instanceof Task ? $taskId->id : (int) $taskId;
+        $this->resetValidation();$this->reminderError = '';
+
+        $id =$taskId instanceof Task ? $taskId->id : (int)$taskId;
         $task = Task::findOrFail($id);
 
         $this->taskId = $task->id;
@@ -423,17 +422,15 @@ class TaskDetailsModal extends Component
 
             $task->refresh();
 
-            foreach ($task->assignedUsers as $user) {
+            foreach ($task->assignedUsers as$user) {
                 SendTaskUpdateJob::dispatch(
                     $task,
-                    $user,
-                    $task->status,
+                    $user,$task->status,
                     'Task details updated successfully.'
                 );
             }
 
-            $this->dispatch('taskUpdated');
-            $this->close();
+            $this->dispatch('taskUpdated');$this->close();
 
             $this->dispatch('notify', [
                 'message' => 'Task updated successfully.',
@@ -454,19 +451,15 @@ class TaskDetailsModal extends Component
     {
         $this->taskId = null;
         $this->title = '';
-        $this->description = '';
-        $this->category_id = null;
+        $this->description = '';$this->category_id = null;
         $this->label_id = null;
         $this->priority = 'low';
-        $this->recurrence = 'none';
-        $this->due_date = null;
+        $this->recurrence = 'none';$this->due_date = null;
         $this->recurrence_end_date = null;
         $this->status = 'pending';
-        $this->selectedUsers = [];
-        $this->selectedDays = [];
-        $this->reminderTime = '';
-        $this->reminderUnit = '';
-        $this->isEditMode = false;
+        $this->selectedUsers = [];$this->selectedDays = [];
+        $this->reminderTime = '';$this->reminderUnit = '';
+        $this->reminderError = '';$this->isEditMode = false;
         $this->isReminderEnabled = false;
         $this->enableRepeatTask = false;
     }
@@ -478,8 +471,8 @@ class TaskDetailsModal extends Component
 
     public function createInstantNotifications(Task $task): void
     {
-        $selectedUsers = array_values(array_unique(array_filter(array_map('intval', $this->selectedUsers))));
-        foreach ($selectedUsers as $userId) {
+        $selectedUsers = array_values(array_unique(array_filter(array_map('intval',$this->selectedUsers))));
+        foreach ($selectedUsers as$userId) {
             Notification::where('task_id', $task->id)
                 ->where('user_id', $userId)
                 ->delete();
@@ -493,7 +486,7 @@ class TaskDetailsModal extends Component
         }
     }
 
-    public function scheduleTaskMailFlow(Task $task, array $selectedUsers): void
+    public function scheduleTaskMailFlow(Task $task, array$selectedUsers): void
     {
         $selectedUsers = array_values(array_unique(array_filter($selectedUsers)));
 
@@ -506,8 +499,8 @@ class TaskDetailsModal extends Component
         if (! empty($task->due_date)) {
             $dueDateTime = Carbon::parse($task->due_date);
 
-            foreach ($selectedUsers as $userId) {
-                $this->createAndDispatchDueDateReminder($task, (int) $userId, $dueDateTime->copy());
+            foreach ($selectedUsers as$userId) {
+                $this->createAndDispatchDueDateReminder($task, (int) $userId,$dueDateTime->copy());
             }
         }
 
@@ -515,14 +508,14 @@ class TaskDetailsModal extends Component
             return;
         }
 
-        $reminderValue = (int) $this->reminderTime;
-        $reminderUnit = (string) $this->reminderUnit;
+        $reminderValue = (int)$this->reminderTime;
+        $reminderUnit = (string)$this->reminderUnit;
 
         if ($reminderValue < 1 || ! in_array($reminderUnit, ['minutes', 'hours', 'days'], true)) {
             return;
         }
 
-        foreach ($selectedUsers as $userId) {
+        foreach ($selectedUsers as$userId) {
             $baseTime = Carbon::parse($task->due_date ?? now());
 
             $sendAt = match ($reminderUnit) {
@@ -532,21 +525,18 @@ class TaskDetailsModal extends Component
             };
 
             if ($sendAt->isFuture()) {
-                $this->createAndDispatchReminder(
-                    $task,
-                    (int) $userId,
-                    $sendAt,
+                $this->createAndDispatchReminder($task,
+                    (int) $userId,$sendAt,
                     "Reminder: Your task '{$task->title}' is due soon.",
-                    $reminderUnit,
-                    $reminderValue
+                    $reminderUnit,$reminderValue
                 );
             }
         }
     }
 
-    private function createAndDispatchDueDateReminder(Task $task, int $userId, Carbon $sendAt): void
+    private function createAndDispatchDueDateReminder(Task $task, int $userId, Carbon$sendAt): void
     {
-        if ($sendAt->isPast() || $task->status === 'completed') {
+        if ($sendAt->isPast() ||$task->status === 'completed') {
             return;
         }
 
@@ -559,12 +549,11 @@ class TaskDetailsModal extends Component
         ]);
 
         SendReminderJob::dispatch(
-            $reminder->id,
-            $this->dueDateChannel,
+            $reminder->id,$this->dueDateChannel,
             "Task '{$task->title}' is due now."
         )->delay($sendAt)->afterCommit();
 
-        SendTaskDueWhatsAppJob::dispatch($task->id, $userId, $sendAt->toDateTimeString())
+        SendTaskDueWhatsAppJob::dispatch($task->id, $userId,$sendAt->toDateTimeString())
             ->delay($sendAt)
             ->afterCommit();
     }
@@ -577,7 +566,7 @@ class TaskDetailsModal extends Component
         string $reminderUnit,
         int $reminderValue
     ): void {
-        if ($sendAt->isPast() || $task->status === 'completed') {
+        if ($sendAt->isPast() ||$task->status === 'completed') {
             return;
         }
 
@@ -591,9 +580,7 @@ class TaskDetailsModal extends Component
 
         SendReminderJob::dispatch(
             $reminder->id,
-            $this->reminderChannel,
-            $message
+            $this->reminderChannel,$message
         )->delay($sendAt);
     }
 }
-
