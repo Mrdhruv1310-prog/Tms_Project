@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('task_verifications')) {
+            return;
+        }
+
         Schema::create('task_verifications', function (Blueprint $table) {
             $table->id();
             $table->foreignId('task_id')->constrained('tasks')->cascadeOnDelete();
@@ -28,6 +32,4 @@ return new class extends Migration
     {
         Schema::dropIfExists('task_verifications');
     }
-
 };
-

@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('task_verifications')) {
+            return;
+        }
+
         Schema::table('task_verifications', function (Blueprint $table) {
             $table->string('previous_status')->nullable()->after('status');
         });

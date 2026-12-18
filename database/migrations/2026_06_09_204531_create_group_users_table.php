@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('group_users')) {
+            return;
+        }
+
         Schema::create('group_users', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('group_id');

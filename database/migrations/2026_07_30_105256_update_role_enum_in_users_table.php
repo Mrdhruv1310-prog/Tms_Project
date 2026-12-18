@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+         if (Schema::hasTable('users')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             $table->enum('role', ['super-admin','admin', 'user', 'hr','employee','manager'])
                 ->change();

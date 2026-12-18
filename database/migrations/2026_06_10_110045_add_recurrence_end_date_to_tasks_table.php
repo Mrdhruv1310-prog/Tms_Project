@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('tasks')) {
+            return;
+        }
+
         Schema::table('tasks', function (Blueprint $table) {
             $table->string('label_id')->nullable()->after('title');
             $table->date('recurrence_end_date')->nullable()->after('recurrence');
