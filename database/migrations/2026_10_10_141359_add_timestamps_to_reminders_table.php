@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('reminders')) {
+            return;
+        }
+
         Schema::table('reminders', function (Blueprint $table) {
             if (!Schema::hasColumn('reminders', 'created_at')) {
                 $table->timestamps();

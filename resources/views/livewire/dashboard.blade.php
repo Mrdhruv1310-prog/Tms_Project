@@ -267,29 +267,50 @@
                             </button>
                         </div>
 
-                        <div class="space-y-1" wire:ignore>
+                        <div class="space-y-1" wire:ignore x-data="{
+                            picker: null,
+                            init() {
+                                this.picker = flatpickr(this.$refs.dateInput, {
+                                    dateFormat: 'd-m-Y',
+                                    altInput: true,
+                                    altFormat: 'd-m-Y',
+                                    disableMobile: 'true',
+                                    allowInput: true,
+                                    clickOpens: true,
+                                    static: true,
+                                    maxDate: 'today',
+                                    onChange: (selectedDates, dateStr) => {
+                                        $wire.set('selectedDate', dateStr);
+                                        showFilter = false;
+                                    }
+                                });
+
+                                this.$watch('$wire.selectedDate', (value) => {
+                                    if (!value && this.picker) {
+                                        this.picker.clear(false);
+                                        if (this.picker.altInput) {
+                                            this.picker.altInput.value = '';
+                                        }
+                                    }
+                                });
+                            },
+                            resetPicker() {
+                                if (this.picker) {
+                                    this.picker.clear(false);
+                                    if (this.picker.altInput) {
+                                        this.picker.altInput.value = '';
+                                    }
+                                }
+                                if (this.$refs.dateInput) {
+                                    this.$refs.dateInput.value = '';
+                                }
+                            }
+                        }"
+                            @date-filter-reset.window="resetPicker()">
                             <label
                                 class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 px-1">SPECIFIC
                                 DATE</label>
-                            <div class="relative" x-data="{
-                                picker: null,
-                                init() {
-                                    this.picker = flatpickr(this.$refs.dateInput, {
-                                        dateFormat: 'd-m-Y',
-                                        altInput: true,
-                                        altFormat: 'd-m-Y',
-                                        disableMobile: 'true',
-                                        allowInput: true,
-                                        clickOpens: true,
-                                        static: true,
-                                        maxDate: 'today',
-                                        onChange: (selectedDates, dateStr) => {
-                                            $wire.set('selectedDate', dateStr);
-                                            showFilter = false;
-                                        }
-                                    });
-                                }
-                            }">
+                            <div class="relative">
                                 <input x-ref="dateInput" type="text" wire:model.live="selectedDate"
                                     placeholder="DD-MM-YYYY"
                                     class="w-full text-sm font-semibold text-gray-700 bg-gray-50/90 hover:bg-white border border-gray-200 rounded-xl py-2.5 pr-8 pl-3 focus:border-[rgb(7,139,221)] focus:ring-2 focus:ring-[rgb(7,139,221)]/20 transition-all cursor-pointer"
@@ -307,7 +328,8 @@
 
                         @if (filled($selectedDate))
                             <div class="pt-1">
-                                <button type="button" wire:click="clearDateFilters" @click="showFilter = false"
+                                <button type="button" wire:click="clearDateFilters"
+                                    @click="showFilter = false; $dispatch('date-filter-reset')"
                                     class="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-bold text-gray-600 hover:text-rose-600 bg-gray-100 hover:bg-rose-50 rounded-xl transition-all border border-gray-200 hover:border-rose-200 active:scale-[0.98] cursor-pointer">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

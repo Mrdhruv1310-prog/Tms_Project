@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('task_assignments')) {
+            return;
+        }
+
         Schema::table('task_assignments', function (Blueprint $table) {
             // Existing foreign key constraint drop karein
             $table->dropForeign(['user_id']);

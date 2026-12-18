@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('tasks')) {
+            return;
+        }
+
         Schema::table('tasks', function (Blueprint $table) {
             $table->unsignedBigInteger('user_id')->nullable()->after('status');
         });
