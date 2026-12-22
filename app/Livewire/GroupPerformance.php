@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Group;
 use App\Models\User;
+use App\Support\TaskUrlCipher;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -20,7 +21,7 @@ class GroupPerformance extends Component
     /** @var array<int, array<string, mixed>> */
     public array $users = [];
 
-    public function mount(int|string $id): void
+    public function mount(int|string|null $cipher = null, int|string|null $id = null): void
     {
         /** @var User|null $authUser */
         $authUser = Auth::user();
@@ -28,13 +29,15 @@ class GroupPerformance extends Component
             abort(403, 'Unauthorized action.');
         }
 
+        $groupId = $this->resolveGroupId($cipher ?? $id);
+        abort_if($groupId === null, 404);
+
         $authUserId = (int) $authUser->id;
         $role = $authUser->role ?? 'user';
         $isUser = ($role === 'user');
 
-        // If regular user, verify access to this group via assigned tasks
         if ($isUser) {
-            $hasAccess = Group::query()->where('id', $id)
+            $hasAccess = Group::query()->where('id', $groupId)
                 ->whereHas('tasks.taskAssignments', function ($query) use ($authUserId) {
                     $query->where('user_id', $authUserId);
                 })
@@ -43,7 +46,6 @@ class GroupPerformance extends Component
             abort_if(! $hasAccess, 403);
         }
 
-        // Fetch group with users and tasks in a single query execution (eliminates redundant DB hits)
         /** @var Group $group */
         $group = Group::query()->with([
             'users' => function ($query) use ($isUser, $authUserId) {
@@ -63,14 +65,12 @@ class GroupPerformance extends Component
                     ]);
             }
         ])
-            ->where('id', $id)
+            ->where('id', $groupId)
             ->firstOrFail();
 
         $this->group = $group;
-        // Set group name safely from the fetched model instance
         $this->groupName = $this->group->label ?? $this->group->name ?? 'Unknown Group';
 
-        // Map user performance metrics
         $this->users = $this->group->users->map(function ($user) {
             /** @var User $user */
             $completedTasks = $user->tasks->where('status', 'completed')->count();
@@ -93,6 +93,30 @@ class GroupPerformance extends Component
                 'percentage' => $totalTasks > 0 ? round(($completedTasks / $totalTasks) * 100) : 0,
             ];
         })->toArray();
+    }
+
+    private function resolveGroupId(int|string|null $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+
+        $decoded = TaskUrlCipher::decode($value, context: 'group_detail');
+        $rawId = $decoded['group_id'] ?? $decoded['id'] ?? null;
+
+        if ($rawId !== null && is_scalar($rawId) && ctype_digit((string) $rawId)) {
+            return (int) $rawId;
+        }
+
+        if (ctype_digit($value)) {
+            return (int) $value;
+        }
+
+        return null;
     }
 
     public function render(): View

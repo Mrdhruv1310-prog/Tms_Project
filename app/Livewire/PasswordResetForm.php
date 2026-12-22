@@ -54,7 +54,7 @@ class PasswordResetForm extends Component
         }
     }
 
-    public function resetPassword(): mixed
+    public function resetPassword(): void
     {
         $this->email = Str::lower(trim($this->email));
         $this->token = trim($this->token);
@@ -93,7 +93,7 @@ class PasswordResetForm extends Component
 
         if (! $user) {
             $this->addError('email', 'Active user account not found.');
-            return null;
+            return;
         }
 
         DB::transaction(function () use ($user): void {

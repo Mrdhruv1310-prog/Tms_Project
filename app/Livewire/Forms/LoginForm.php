@@ -13,6 +13,11 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
+/**
+ * @method void dispatch(string $event, mixed ...$params)
+ * @method mixed redirect(string $to, bool $navigate = false)
+ * @method mixed redirectRoute(string $name, array $parameters = [], bool $navigate = false)
+ */
 #[Layout('components.layouts.login')]
 #[Title('Sign In | TMS')]
 class LoginForm extends Component
