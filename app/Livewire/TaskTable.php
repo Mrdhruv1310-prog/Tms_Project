@@ -390,7 +390,7 @@ class TaskTable extends Component implements HasForms, HasTable
         }
 
         $name = trim((string) ($user->first_name ?? ''));
-        return $name !== '' ? $name : ($user->name ?? ('User #' . $user->id));
+        return $name !== '' ? $name : ('User #' . $user->id);
     }
 
     /**
@@ -410,14 +410,11 @@ class TaskTable extends Component implements HasForms, HasTable
         if ($missing !== []) {
             $rows = DB::table('users')
                 ->whereIn('id', array_unique($missing))
-                ->select(['id', 'first_name', 'name'])
+                ->select(['id', 'first_name'])
                 ->get();
 
             foreach ($rows as $row) {
                 $name = trim((string) ($row->first_name ?? ''));
-                if ($name === '') {
-                    $name = trim((string) ($row->name ?? ''));
-                }
                 $this->userNameCache[(int) $row->id] = $name !== '' ? $name : ('User #' . $row->id);
             }
         }
