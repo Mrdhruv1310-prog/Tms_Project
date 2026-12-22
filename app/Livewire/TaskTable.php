@@ -721,12 +721,6 @@ class TaskTable extends Component implements HasForms, HasTable
                         : 'No users assigned')
                     ->extraAttributes(['class' => 'text-[11px] sm:text-xs py-1 px-1 min-w-[120px]']),
 
-                TextColumn::make('transferred_trail')
-                    ->label('Transfer History')
-                    ->icon('heroicon-o-arrow-path-rounded-square')
-                    ->state(fn(?Task $record): string => $record ? $this->getTaskTransferDisplay($record) : '-')
-                    ->extraAttributes(['class' => 'text-[11px] text-gray-500 py-1 px-1 whitespace-nowrap']),
-
                 TextColumn::make('due_date')
                     ->label($this->getDbFieldLabel('due_date', 'Due Date'))
                     ->sortable()->icon('heroicon-o-calendar-days')
