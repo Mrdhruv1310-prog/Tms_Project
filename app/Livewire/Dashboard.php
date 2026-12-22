@@ -8,7 +8,6 @@ use App\Models\Task;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +16,6 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
-use Livewire\Features\SupportRedirects\Redirector;
 
 #[Layout('components.layouts.app')]
 #[Title('Dashboard | TMS')]
@@ -84,7 +82,7 @@ class Dashboard extends Component
     public function navigateToGroupTasks(int $groupId): void
     {
         $group = Group::find($groupId);
-        $groupName = $group ? ($group->label ?? $group->name) : '';
+        $groupName = $group ? ($group->label ?? '') : '';
 
         $queryParams = $this->getDateQueryParams();
         if (filled($groupName)) {
@@ -271,10 +269,16 @@ class Dashboard extends Component
                 $pending = (int) ($category->pending_tasks_count ?? 0);
                 $total = (int) ($category->total_tasks_count ?? 0);
 
+                $creatorName = 'N/A';
+                if ($category->creator) {
+                    $creatorName = trim((string) ($category->creator->first_name ?? ''))
+                        ?: ('User #' . $category->creator->id);
+                }
+
                 return [
                     'id' => $category->id,
                     'title' => $category->name,
-                    'creator_name' => $category->creator ? ($category->creator->first_name ?? $category->creator->name) : 'N/A',
+                    'creator_name' => $creatorName,
                     'pending' => $pending,
                     'total' => $total,
                     'percentage' => $total > 0 ? round(($pending / $total) * 100) : 0,
@@ -329,9 +333,12 @@ class Dashboard extends Component
             $completed = (clone $taskBaseQuery)->where('status', 'completed')->count();
             $total = (clone $taskBaseQuery)->count();
 
-            $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
+            $fullName = trim(implode(' ', array_filter([
+                trim((string) ($user->first_name ?? '')),
+                trim((string) ($user->last_name ?? '')),
+            ])));
             if ($fullName === '') {
-                $fullName = $user->name ?? 'User';
+                $fullName = 'User #' . $user->id;
             }
 
             return [
@@ -353,7 +360,7 @@ class Dashboard extends Component
     {
         $this->groups = Group::query()->get()->map(function (Group $group) use ($role, $authUserId): array {
             $groupIdStr = (string) $group->id;
-            $groupLabel = $group->label ?? $group->name ?? '';
+            $groupLabel = $group->label ?? '';
 
             $taskBaseQuery = Task::query()
                 ->whereHas('creator')
