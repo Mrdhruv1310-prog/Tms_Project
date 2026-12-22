@@ -82,7 +82,9 @@ class PasswordResetForm extends Component
 
         if (! $this->hasValidToken()) {
             session()->flash('errormessage', 'Invalid or expired reset link. Please request a new one.');
-            return $this->redirect(route('forget.password'), navigate: true);
+            $this->redirect(route('forget.password'), navigate: true);
+
+            return;
         }
 
         /** @var User|null $user */
@@ -109,7 +111,7 @@ class PasswordResetForm extends Component
 
         session()->flash('successmessage', 'Your password has been reset successfully.');
 
-        return $this->redirect(route('login'), navigate: true);
+        $this->redirect(route('login'), navigate: true);
     }
 
     protected function hasValidToken(): bool
